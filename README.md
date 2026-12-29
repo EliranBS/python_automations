@@ -27,7 +27,20 @@ python search_script.py /path/to/project --strings TODO FIXME --ext .py .md
 python search_script.py /path/to/project --strings secret token --json
 ```
 
+### Which term gets counted?
+
+Suppose `sample/notes.txt` contains `TODO FIXME TODO`. The first matching
+term in the argument list determines the count, even if another term
+appears earlier in the file.
+
+| Command | Result for `notes.txt` |
+| --- | --- |
+| `python search_script.py sample --strings TODO FIXME` | One result for `TODO` with 2 matches |
+| `python search_script.py sample --strings FIXME TODO` | One result for `FIXME` with 1 match |
+
+Run a separate search for each term if you need both counts.
+
 ## Assumptions and Limitations
 - Files are read using UTF-8 encoding.
 - Binary files or files without read permissions are skipped.
-- For concise output, each file is recorded once using the first matching search string from the provided list.
+- Each file appears at most once per search. See [Which term gets counted?](#which-term-gets-counted).
