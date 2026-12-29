@@ -16,7 +16,7 @@ def search_strings_in_files(
 
     Args:
         folder_path: The path to the folder to search within.
-        search_strings: A list/iterable of strings to search for.
+        search_strings: An iterable of non-empty strings, in priority order.
         case_sensitive: Whether matching is case-sensitive.
         include_hidden: Whether to include hidden files/folders.
         file_extensions: Optional list of file extensions to scan (e.g. [".py", ".txt"]).
@@ -24,12 +24,24 @@ def search_strings_in_files(
     Returns:
         list: A list of tuples where each tuple contains:
             (matched_search_string, file_path, number_of_matches_in_file)
+
+    Raises:
+        FileNotFoundError: The search folder does not exist.
+        NotADirectoryError: The supplied path is not a directory.
+        ValueError: A search string is empty.
     """
+    if not os.path.exists(folder_path):
+        raise FileNotFoundError(f"Folder not found: {folder_path}")
+    if not os.path.isdir(folder_path):
+        raise NotADirectoryError(f"Not a directory: {folder_path}")
+
     matched_files: List[Tuple[str, str, int]] = []
 
-    normalized_strings = list(search_strings)
-    if not case_sensitive:
-        normalized_strings = [s.lower() for s in normalized_strings]
+    queries = []
+    for original in search_strings:
+        if original == "":
+            raise ValueError("Search strings cannot be empty.")
+        queries.append((original, original if case_sensitive else original.lower()))
 
     normalized_extensions = None
     if file_extensions:
@@ -57,7 +69,7 @@ def search_strings_in_files(
 
             content_for_match = file_content if case_sensitive else file_content.lower()
 
-            for original, needle in zip(search_strings, normalized_strings):
+            for original, needle in queries:
                 matches_count = content_for_match.count(needle)
                 if matches_count > 0:
                     matched_files.append((original, file_path, matches_count))
@@ -110,13 +122,16 @@ def main() -> None:
 
     project_folder = args.folder or input("Enter the project folder path: ").strip()
 
-    matched_files = search_strings_in_files(
-        folder_path=project_folder,
-        search_strings=args.strings,
-        case_sensitive=not args.ignore_case,
-        include_hidden=args.include_hidden,
-        file_extensions=args.ext,
-    )
+    try:
+        matched_files = search_strings_in_files(
+            folder_path=project_folder,
+            search_strings=args.strings,
+            case_sensitive=not args.ignore_case,
+            include_hidden=args.include_hidden,
+            file_extensions=args.ext,
+        )
+    except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
+        raise SystemExit(f"Search error: {exc}") from None
 
     if args.json:
         output = [
